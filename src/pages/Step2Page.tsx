@@ -195,7 +195,7 @@ export function Step2Page() {
             type="button"
             variant="ghost"
             leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => navigate('/step-1')}
+            onClick={() => navigate('/')}
           >
             Back
           </Button>

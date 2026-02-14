@@ -44,6 +44,8 @@ const EXAMPLES = [
   'Align on partner onboarding workflow',
 ] as const
 
+const STATUS_TOPIC_REGEX = /(status|sync|update|fyi|catch up)/i
+
 function evaluateTopic(topic: string): {
   score: number
   headline: string
@@ -58,39 +60,18 @@ function evaluateTopic(topic: string): {
     }
   }
 
-  let score = 30
-
-  if (trimmed.length >= 14) score += 20
-  if (trimmed.length >= 28) score += 10
-  if (/(decide|approve|resolve|finalize|prioritize|plan|review|align|debug)/i.test(trimmed)) {
-    score += 25
-  }
-  if (/(status|sync|update|fyi|catch up)/i.test(trimmed)) {
-    score -= 30
-  }
-
-  score = Math.max(0, Math.min(100, score))
-
-  if (score >= 75) {
+  if (STATUS_TOPIC_REGEX.test(trimmed)) {
     return {
-      score,
-      headline: 'Strong brief. This gives the model enough context for accurate scoring.',
-      tone: 'high',
-    }
-  }
-
-  if (score >= 45) {
-    return {
-      score,
-      headline: 'Decent start. Add a clearer action verb or expected outcome.',
-      tone: 'mid',
+      score: 35,
+      headline: 'Status-style brief detected. Rephrase to include a decision or action.',
+      tone: 'low',
     }
   }
 
   return {
-    score,
-    headline: 'Too vague. Rephrase to include objective and decision/action.',
-    tone: 'low',
+    score: 85,
+    headline: 'Strong brief. This gives the model enough context for accurate scoring.',
+    tone: 'high',
   }
 }
 
@@ -98,10 +79,16 @@ function getRewrite(topic: string): string | null {
   const trimmed = topic.trim()
   if (!trimmed) return null
 
-  if (/(status|sync|update|fyi|catch up)/i.test(trimmed)) {
-    return `Decide next steps for ${trimmed
-      .replace(/status|sync|update|fyi|catch up/gi, '')
-      .trim() || 'this topic'} and assign owners`
+  if (STATUS_TOPIC_REGEX.test(trimmed)) {
+    const focusArea = trimmed
+      .replace(/\b(weekly|daily|monthly|biweekly|status|sync|update|fyi|catch up)\b/gi, ' ')
+      .replace(/[.,;:!?]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^(on|about|for|re)\s+/i, '')
+      .trim()
+
+    return `Decide next steps for ${focusArea || 'this topic'} and assign owners`
   }
 
   if (trimmed.length < 15) {
@@ -126,7 +113,7 @@ export function Step1Page() {
   const rewrite = getRewrite(topic)
 
   useEffect(() => {
-    saveLastRoute('/step-1')
+    saveLastRoute('/')
   }, [])
 
   const onContinue = () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { AnimatePresence } from 'framer-motion'
 import {
@@ -13,29 +13,20 @@ import { Step2Page } from './pages/Step2Page'
 import { Step3Page } from './pages/Step3Page'
 import { ResultsPage } from './pages/ResultsPage'
 import { DEFAULT_FORM_VALUES, type MeetingFormValues } from './types'
-import { loadDraftValues, loadLastRoute, saveDraftValues } from './lib/storage'
-
-const VALID_STEPS = new Set(['/step-1', '/step-2', '/step-3'])
-
-function getInitialRoute(): string {
-  const savedRoute = loadLastRoute()
-
-  return savedRoute && VALID_STEPS.has(savedRoute) ? savedRoute : '/step-1'
-}
+import { loadDraftValues, saveDraftValues } from './lib/storage'
 
 function AppRoutes() {
   const location = useLocation()
-  const initialRoute = useMemo(() => getInitialRoute(), [])
 
   return (
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={`${location.pathname}${location.search}`}>
-        <Route path="/" element={<Navigate to={initialRoute} replace />} />
-        <Route path="/step-1" element={<Step1Page />} />
+        <Route path="/" element={<Step1Page />} />
+        <Route path="/step-1" element={<Navigate to="/" replace />} />
         <Route path="/step-2" element={<Step2Page />} />
         <Route path="/step-3" element={<Step3Page />} />
         <Route path="/results" element={<ResultsPage />} />
-        <Route path="*" element={<Navigate to="/step-1" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>
   )

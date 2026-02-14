@@ -5,10 +5,8 @@ import {
   BarChart3,
   CheckCircle2,
   Copy,
-  FileDown,
   FileText,
   Link2,
-  LoaderCircle,
   Mail,
   MessageSquareMore,
   RotateCcw,
@@ -20,7 +18,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, CollapsibleSection } from '../components/FormControls'
-import { exportMeetingAssessmentPdf } from '../lib/pdfReport'
 import { createMeetingAnalysis } from '../lib/scoring'
 import {
   clearDraftValues,
@@ -147,11 +144,6 @@ export function ResultsPage() {
   const [whyOpen, setWhyOpen] = useState(false)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared'>('idle')
-  const [pdfState, setPdfState] = useState<'idle' | 'generating' | 'downloaded' | 'error'>(
-    'idle',
-  )
-  const [pdfProgress, setPdfProgress] = useState(0)
-  const [pdfMessage, setPdfMessage] = useState<string | null>(null)
 
   const firedConfettiId = useRef<string | null>(null)
   const resultId = searchParams.get('id')
@@ -239,8 +231,8 @@ export function ResultsPage() {
   const handleAnalyzeAnother = () => {
     clearDraftValues()
     reset(DEFAULT_FORM_VALUES)
-    saveLastRoute('/step-1')
-    navigate('/step-1')
+    saveLastRoute('/')
+    navigate('/')
   }
 
   const handleCopyTemplate = async () => {
@@ -283,43 +275,6 @@ export function ResultsPage() {
     window.setTimeout(() => setShareState('idle'), 1500)
   }
 
-  const handleExportPdf = async () => {
-    if (!analysis || pdfState === 'generating') return
-
-    setPdfState('generating')
-    setPdfProgress(12)
-    setPdfMessage(null)
-
-    const progressTimer = window.setInterval(() => {
-      setPdfProgress((current) => (current >= 88 ? current : current + 8))
-    }, 110)
-
-    try {
-      await new Promise((resolve) => window.setTimeout(resolve, 90))
-      const result = exportMeetingAssessmentPdf({
-        analysis,
-        preparedBy: 'Anonymous User',
-        websiteUrl: window.location.origin,
-      })
-
-      window.clearInterval(progressTimer)
-      setPdfProgress(100)
-      setPdfState('downloaded')
-      setPdfMessage(`Report downloaded (${Math.round(result.fileSizeBytes / 1024)} KB)`)
-    } catch {
-      window.clearInterval(progressTimer)
-      setPdfState('error')
-      setPdfProgress(0)
-      setPdfMessage('Unable to generate report. Please try again.')
-    } finally {
-      window.setTimeout(() => {
-        setPdfState('idle')
-        setPdfProgress(0)
-      }, 1600)
-      window.setTimeout(() => setPdfMessage(null), 2400)
-    }
-  }
-
   if (loading) return <ResultsSkeleton />
 
   if (missingResult || !analysis || !verdict) {
@@ -351,33 +306,6 @@ export function ResultsPage() {
       transition={{ duration: 0.25, ease: 'easeOut' }}
     >
       <div className="mx-auto max-w-6xl space-y-4">
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleExportPdf}
-            leftIcon={
-              pdfState === 'generating' ? (
-                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <FileDown className="h-4 w-4" aria-hidden="true" />
-              )
-            }
-            disabled={pdfState === 'generating'}
-          >
-            {pdfState === 'generating' ? 'Generating report...' : 'Export PDF Report'}
-          </Button>
-        </div>
-
-        {pdfState === 'generating' ? (
-          <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-            <div
-              className="h-full rounded-full bg-blue-500 transition-all duration-150"
-              style={{ width: `${pdfProgress}%` }}
-            />
-          </div>
-        ) : null}
-
         <section className={`card-surface overflow-hidden bg-gradient-to-br ${verdict.band}`}>
           <div className="grid gap-6 p-6 md:grid-cols-[1fr,300px] md:p-8">
             <div>
@@ -531,12 +459,6 @@ export function ResultsPage() {
           </Button>
         </div>
       </div>
-
-      {pdfMessage ? (
-        <div className="fixed right-4 top-4 z-50 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-lg">
-          {pdfMessage}
-        </div>
-      ) : null}
     </motion.main>
   )
 }
