@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   MeetingAnalysis,
   MeetingFormValues,
   Recommendation,
@@ -8,12 +8,8 @@ import type {
 
 const EASTER_EGG_PHRASE = 'definitely not an email'
 const HOURLY_RATE = 100
-const ASYNC_READINESS_DELTA: Record<MeetingFormValues['asyncOption'], number> = {
-  slack: -1,
-  email: -2,
-  video: -3,
-  doc: -4,
-}
+
+const STATUS_PATTERN = /(status|sync|fyi|heads\s*up)/i
 
 const TEMPLATES = {
   low: `Hi team, quick update on [topic]:
@@ -57,92 +53,82 @@ export function createMeetingAnalysis(
   }
 
   if (normalizedTopic === EASTER_EGG_PHRASE) {
-    addFactor('Easter egg unlocked: this definitely should be a meeting.', 50)
+    addFactor('Easter egg phrase detected. Forced optimal score.', 50)
   } else {
-    const isStatusUpdate = normalizedTopic.includes('status update')
-
-    if (isStatusUpdate) {
-      addFactor('The topic looks like a status update that usually works async.', -30)
-    }
-
-    if (!isStatusUpdate) {
-      const topicSignal = getTopicSignal(values.topic)
-      if (topicSignal) {
-        addFactor(topicSignal.label, topicSignal.delta)
-      }
-    }
-
-    if (values.goal === 'share_update') {
-      addFactor('The goal is sharing updates, which is usually asynchronous.', -25)
-    }
-
-    if (values.goal === 'make_decision') {
-      addFactor('Decision making benefits from live alignment and tradeoff discussion.', 25)
-    }
-
-    if (values.goal === 'brainstorm') {
-      addFactor('Brainstorming can benefit from live energy and quick iteration.', 20)
-    }
-
-    if (values.goal === 'solve_problem') {
-      addFactor('Live collaboration helps unblock complex problems quickly.', 20)
-    }
-
-    if (values.attendees > 5) {
-      addFactor('More than 5 attendees increases coordination cost.', -10)
+    if (STATUS_PATTERN.test(values.topic)) {
+      addFactor('Topic appears to be a status/sync update.', -30)
     }
 
     if (values.attendees > 8) {
-      addFactor('More than 8 attendees heavily amplifies context-switching and idle time.', -20)
-    }
-
-    if (values.attendees <= 3) {
-      addFactor('A small group can usually move faster and decide clearly.', 15)
+      addFactor('More than 8 attendees significantly increases coordination cost.', -20)
+    } else if (values.attendees > 5) {
+      addFactor('More than 5 attendees increases coordination cost.', -10)
+    } else if (values.attendees <= 3) {
+      addFactor('3 or fewer attendees supports focused decision-making.', 15)
     }
 
     if (values.duration > 60) {
-      addFactor('Long meetings usually lose focus after the first hour.', -15)
+      addFactor('Duration exceeds 1 hour.', -15)
+    } else if (values.duration <= 30) {
+      addFactor('Duration is 30 minutes or less.', 10)
     }
 
-    if (values.duration <= 30) {
-      addFactor('A short, time-boxed session can stay focused.', 10)
-    }
-
-    if (!values.docsShared) {
-      addFactor('No pre-read materials means time is spent syncing basic context.', -20)
+    switch (values.goal) {
+      case 'share_update':
+        addFactor('Primary goal is sharing updates (better async).', -25)
+        break
+      case 'make_decision':
+        addFactor('Primary goal is decision-making.', 25)
+        break
+      case 'brainstorm':
+        addFactor('Primary goal is brainstorming.', 20)
+        break
+      case 'solve_problem':
+        addFactor('Primary goal is problem-solving.', 20)
+        break
+      case 'build_alignment':
+        addFactor('Primary goal is alignment. Neutral score impact.', 0)
+        break
+      case 'other':
+        addFactor('Primary goal is custom/other. Neutral score impact.', 0)
+        break
+      default:
+        break
     }
 
     if (values.docsShared) {
-      addFactor('Pre-shared docs reduce meeting prep and context overhead.', 10)
+      addFactor('Pre-meeting docs are shared.', 10)
+    } else {
+      addFactor('No pre-meeting docs shared.', -20)
     }
 
     if (values.canWait) {
-      addFactor('If this can wait, synchronous time is likely not urgent.', -15)
+      addFactor('Meeting can wait until later.', -15)
     }
-
-    addFactor(getAsyncReadinessLabel(values.asyncOption), ASYNC_READINESS_DELTA[values.asyncOption])
   }
 
-  const rawScore = 50 + factors.reduce((sum, item) => sum + item.delta, 0)
-  const score = normalizeScore(rawScore, normalizedTopic === EASTER_EGG_PHRASE)
+  const rawScore = normalizedTopic === EASTER_EGG_PHRASE
+    ? 100
+    : 50 + factors.reduce((sum, factor) => sum + factor.delta, 0)
 
+  const score = clampAndRound(rawScore)
   const verdict = getVerdict(score)
   const verdictLabel = getVerdictLabel(verdict)
   const template = getTemplate(score)
   const recommendation = getRecommendation(score, values)
 
-  const importantFactors = [...factors].sort(
-    (a, b) => Math.abs(b.delta) - Math.abs(a.delta),
-  )
+  const rankedFactors = [...factors]
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    .slice(0, 5)
 
-  importantFactors
-    .filter((item) => item.delta < 0 && Math.abs(item.delta) >= 15)
+  rankedFactors
+    .filter((factor) => factor.delta <= -15)
     .slice(0, 3)
-    .forEach((item) => redFlags.push(item.label))
+    .forEach((factor) => redFlags.push(factor.label))
 
-  while (importantFactors.length < 3) {
-    importantFactors.push({
-      label: 'Your inputs were balanced, so this score sits in the middle.',
+  if (rankedFactors.length < 3) {
+    rankedFactors.push({
+      label: 'Inputs are balanced; score remains near the baseline.',
       delta: 0,
       type: 'neutral',
     })
@@ -155,7 +141,7 @@ export function createMeetingAnalysis(
     verdict,
     verdictLabel,
     values,
-    factors: importantFactors.slice(0, 5),
+    factors: rankedFactors,
     redFlags,
     recommendation,
     template,
@@ -163,76 +149,8 @@ export function createMeetingAnalysis(
   }
 }
 
-function normalizeScore(rawScore: number, isEasterEgg: boolean): number {
-  if (isEasterEgg) {
-    return 100
-  }
-
-  if (rawScore > 95) {
-    const compressedHigh = 95 + (rawScore - 95) * 0.45
-    return roundScore(clampScore(compressedHigh))
-  }
-
-  if (rawScore < 5) {
-    const compressedLow = 5 - (5 - rawScore) * 0.45
-    return roundScore(clampScore(compressedLow))
-  }
-
-  return roundScore(clampScore(rawScore))
-}
-
-function getTopicSignal(topic: string): { label: string; delta: number } | null {
-  const normalized = topic.trim().toLowerCase()
-
-  if (!normalized) {
-    return null
-  }
-
-  if (/\bdecision\b|\bapprove\b|\bgo\/no-go\b/.test(normalized)) {
-    return {
-      label: 'Topic signals a decision point where live discussion can reduce ambiguity.',
-      delta: 8,
-    }
-  }
-
-  if (/\bstrategy\b|\bplanning\b|\broadmap\b/.test(normalized)) {
-    return {
-      label: 'Strategic planning usually benefits from synchronized alignment.',
-      delta: 6,
-    }
-  }
-
-  if (/\bproblem\b|\bincident\b|\boutage\b|\bblocker\b/.test(normalized)) {
-    return {
-      label: 'Problem-solving topics often move faster with real-time collaboration.',
-      delta: 7,
-    }
-  }
-
-  if (/\bbrainstorm\b|\bideation\b/.test(normalized)) {
-    return {
-      label: 'Ideation sessions can gain momentum from quick live feedback loops.',
-      delta: 5,
-    }
-  }
-
-  return null
-}
-
-function getAsyncReadinessLabel(asyncOption: MeetingFormValues['asyncOption']): string {
-  if (asyncOption === 'slack') {
-    return 'A Slack fallback exists, lowering urgency for a live call slightly.'
-  }
-
-  if (asyncOption === 'email') {
-    return 'An email brief can replace part of the meeting context sync.'
-  }
-
-  if (asyncOption === 'video') {
-    return 'An async video walkthrough can remove much of the live update overhead.'
-  }
-
-  return 'A shared doc workflow can often eliminate the need for status-heavy meetings.'
+function clampAndRound(score: number): number {
+  return Number(Math.max(0, Math.min(100, score)).toFixed(1))
 }
 
 export function getVerdict(score: number): Verdict {
@@ -249,7 +167,7 @@ export function getVerdict(score: number): Verdict {
 
 export function getVerdictLabel(verdict: Verdict): string {
   if (verdict === 'dont_meet') {
-    return "❌ Don't Meet"
+    return '❌ Don\'t Meet'
   }
 
   if (verdict === 'reconsider') {
@@ -266,20 +184,20 @@ export function getVerdictStyle(score: number): {
   if (score <= 30) {
     return {
       gradient: 'from-[#FEE2E2] to-[#FECACA]',
-      textColor: 'text-red-700',
+      textColor: 'text-[#B91C1C]',
     }
   }
 
   if (score <= 60) {
     return {
-      gradient: 'from-[#FEF3C7] to-[#FCD34D]',
-      textColor: 'text-amber-800',
+      gradient: 'from-[#FFF7ED] to-[#FED7AA]',
+      textColor: 'text-[#9A3412]',
     }
   }
 
   return {
     gradient: 'from-[#D1FAE5] to-[#A7F3D0]',
-    textColor: 'text-emerald-800',
+    textColor: 'text-[#166534]',
   }
 }
 
@@ -301,7 +219,7 @@ function getRecommendation(score: number, values: MeetingFormValues): Recommenda
   if (score <= 30) {
     return {
       title: 'Send a Slack message instead',
-      detail: 'Summarize decisions async and collect questions in a thread.',
+      detail: 'Asynchronous status communication is likely to deliver the same outcome faster.',
       method: 'slack',
       timeSavedHours: collectiveHours,
       costSaved: roundToNearest(collectiveHours * HOURLY_RATE, 10),
@@ -309,19 +227,19 @@ function getRecommendation(score: number, values: MeetingFormValues): Recommenda
   }
 
   if (score <= 60) {
-    const mediumTime = collectiveHours * 0.6
+    const timeSaved = collectiveHours * 0.55
     return {
-      title: 'Share an async brief before meeting live',
-      detail: 'Use a short video or concise document to reduce meeting time.',
-      method: values.asyncOption,
-      timeSavedHours: mediumTime,
-      costSaved: roundToNearest(mediumTime * HOURLY_RATE, 10),
+      title: 'Share an async video or written brief first',
+      detail: 'Collect feedback asynchronously, then meet only if unresolved decisions remain.',
+      method: values.docsShared ? 'doc' : 'video',
+      timeSavedHours: timeSaved,
+      costSaved: roundToNearest(timeSaved * HOURLY_RATE, 10),
     }
   }
 
   return {
-    title: 'Meeting is justified, optimize the execution',
-    detail: 'Keep agenda tight, assign owners, and document clear outcomes.',
+    title: 'Proceed with the meeting and optimize execution',
+    detail: 'Use a clear agenda, defined owners, and explicit next steps.',
     method: 'meeting',
     timeSavedHours: Math.max(0.5, collectiveHours * 0.2),
     costSaved: null,
@@ -330,12 +248,4 @@ function getRecommendation(score: number, values: MeetingFormValues): Recommenda
 
 function roundToNearest(value: number, step: number): number {
   return Math.round(value / step) * step
-}
-
-function clampScore(value: number): number {
-  return Math.max(0, Math.min(100, value))
-}
-
-function roundScore(value: number): number {
-  return Number(value.toFixed(1))
 }

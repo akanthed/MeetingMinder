@@ -1,25 +1,24 @@
 ﻿import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
-import { CheckCircle2, ChevronDown, Circle } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import type { ButtonHTMLAttributes, PropsWithChildren, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost'
-  pulse?: boolean
+  variant?: 'primary' | 'secondary' | 'tertiary' | 'ghost'
   leftIcon?: ReactNode
   rightIcon?: ReactNode
 }
 
-const BUTTON_VARIANTS: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'btn-primary',
-  secondary: 'btn-secondary',
-  ghost: 'btn-ghost',
+const BUTTON_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
+  primary: 'btn btn-primary',
+  secondary: 'btn btn-secondary',
+  tertiary: 'btn btn-tertiary',
+  ghost: 'btn btn-tertiary',
 }
 
 export function Button({
   variant = 'primary',
-  pulse = false,
   className,
   leftIcon,
   rightIcon,
@@ -27,15 +26,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <button
-      className={clsx(
-        'btn-base',
-        BUTTON_VARIANTS[variant],
-        pulse && 'animate-soft-pulse',
-        className,
-      )}
-      {...props}
-    >
+    <button className={clsx(BUTTON_CLASSES[variant], className)} {...props}>
       {leftIcon}
       <span>{children}</span>
       {rightIcon}
@@ -46,7 +37,7 @@ export function Button({
 interface SelectorCardProps {
   icon: LucideIcon
   label: string
-  description?: string
+  description: string
   selected: boolean
   onClick: () => void
   index?: number
@@ -63,41 +54,21 @@ export function SelectorCard({
   return (
     <motion.button
       type="button"
-      onClick={onClick}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: 'easeOut', delay: index * 0.03 }}
-      className={clsx(
-        'card-interactive w-full rounded-2xl border px-4 py-3 text-left',
-        selected
-          ? 'border-blue-400 bg-blue-50 shadow-[0_10px_24px_rgba(37,99,235,0.14)]'
-          : 'border-slate-200 bg-white',
-      )}
+      transition={{ duration: 0.24, ease: 'easeOut', delay: index * 0.03 }}
+      className={clsx('selection-card', selected && 'selection-card-selected')}
       aria-pressed={selected}
+      onClick={onClick}
     >
-      <div className="flex items-start gap-3">
-        <div
-          className={clsx(
-            'rounded-lg p-2',
-            selected ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600',
-          )}
-        >
-          <Icon className="h-5 w-5" />
-        </div>
-
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-slate-900 md:text-base">{label}</p>
-          {description ? <p className="mt-1 text-sm text-slate-600">{description}</p> : null}
-        </div>
-
-        <div className="mt-0.5 text-slate-400">
-          {selected ? (
-            <CheckCircle2 className="h-5 w-5 text-blue-600" />
-          ) : (
-            <Circle className="h-5 w-5" />
-          )}
-        </div>
-      </div>
+      {selected ? (
+        <span className="selection-check" aria-hidden="true">
+          <Check />
+        </span>
+      ) : null}
+      <Icon className="selection-icon" aria-hidden="true" />
+      <p className="selection-title">{label}</p>
+      <p className="selection-desc">{description}</p>
     </motion.button>
   )
 }
@@ -110,30 +81,20 @@ interface ToggleSwitchProps {
 
 export function ToggleSwitch({ label, checked, onChange }: ToggleSwitchProps) {
   return (
-    <div className="surface-alt flex items-center justify-between gap-4">
+    <div className="toggle-row">
       <div>
-        <p className="text-sm font-semibold text-slate-900 md:text-base">{label}</p>
-        <p className="mt-0.5 text-xs text-slate-500">{checked ? 'Enabled' : 'Disabled'}</p>
+        <p className="toggle-label">{label}</p>
+        <p className="toggle-sub">{checked ? 'Yes' : 'No'}</p>
       </div>
-
       <button
         type="button"
         role="switch"
-        aria-label={label}
         aria-checked={checked}
-        className={clsx(
-          'relative h-8 w-14 rounded-full border transition duration-200',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2',
-          checked ? 'border-blue-500 bg-blue-500' : 'border-slate-300 bg-slate-200',
-        )}
+        aria-label={label}
+        className={clsx('toggle-track', checked && 'toggle-track-on')}
         onClick={() => onChange(!checked)}
       >
-        <span
-          className={clsx(
-            'absolute top-[2px] h-6 w-6 rounded-full bg-white shadow transition duration-200',
-            checked ? 'left-[30px]' : 'left-[2px]',
-          )}
-        />
+        <span className={clsx('toggle-thumb', checked && 'toggle-thumb-on')} />
       </button>
     </div>
   )
@@ -154,21 +115,20 @@ export function CollapsibleSection({
   children,
 }: CollapsibleSectionProps) {
   return (
-    <section className="card-surface overflow-hidden">
+    <section className="template-panel">
       <button
         type="button"
-        className="flex w-full items-center justify-between px-5 py-4 text-left"
+        className="collapsible-trigger"
         aria-expanded={open}
         aria-controls={id}
         onClick={onToggle}
       >
-        <span className="font-semibold text-slate-900">{title}</span>
+        <span>{title}</span>
         <ChevronDown
-          className={clsx('h-5 w-5 text-slate-600 transition duration-200', open ? 'rotate-180' : '')}
+          className={clsx('h-5 w-5 transition-transform duration-200', open && 'rotate-180')}
           aria-hidden="true"
         />
       </button>
-
       <AnimatePresence initial={false}>
         {open ? (
           <motion.div

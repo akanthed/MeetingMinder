@@ -1,40 +1,61 @@
-﻿import { ArrowLeft, ArrowRight, Brain, CircleCheckBig, PenTool, Send, Users } from 'lucide-react'
+﻿import {
+  ArrowLeft,
+  ArrowRight,
+  Brain,
+  CheckCircle2,
+  Flag,
+  Lightbulb,
+  Send,
+  Wrench,
+} from 'lucide-react'
 import { useEffect } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { Button, SelectorCard } from '../components/FormControls'
-import { WizardLayout } from '../components/WizardLayout'
 import { saveLastRoute } from '../lib/storage'
+import { WizardLayout } from '../components/WizardLayout'
 import type { MeetingFormValues } from '../types'
 
 const GOAL_OPTIONS = [
   {
     value: 'share_update',
-    label: 'Share update',
-    description: 'Broadcast progress and next steps.',
+    label: 'Status Update',
+    description: 'Share progress with team members.',
     icon: Send,
   },
   {
     value: 'make_decision',
-    label: 'Make decision',
-    description: 'Select one option and lock ownership.',
-    icon: CircleCheckBig,
+    label: 'Make Decision',
+    description: 'Finalize direction and owners.',
+    icon: CheckCircle2,
   },
   {
     value: 'brainstorm',
     label: 'Brainstorm',
-    description: 'Generate ideas and shape direction.',
-    icon: Brain,
+    description: 'Generate ideas collaboratively.',
+    icon: Lightbulb,
   },
   {
     value: 'solve_problem',
-    label: 'Solve problem',
-    description: 'Unblock a known issue quickly.',
-    icon: PenTool,
+    label: 'Solve Problem',
+    description: 'Unblock a critical issue quickly.',
+    icon: Wrench,
+  },
+  {
+    value: 'build_alignment',
+    label: 'Build Alignment',
+    description: 'Align stakeholders around a plan.',
+    icon: Flag,
+  },
+  {
+    value: 'other',
+    label: 'Other',
+    description: 'A custom objective not listed above.',
+    icon: Brain,
   },
 ] as const
 
-const DURATION_OPTIONS = [15, 30, 45, 60, 90] as const
+const DURATION_OPTIONS = [15, 30, 60, 120] as const
 
 export function Step2Page() {
   const navigate = useNavigate()
@@ -60,7 +81,7 @@ export function Step2Page() {
     if (!goal) {
       setError('goal', {
         type: 'manual',
-        message: 'Choose the primary objective before continuing.',
+        message: 'Select the primary meeting goal before continuing.',
       })
       return
     }
@@ -69,20 +90,71 @@ export function Step2Page() {
   }
 
   const collectiveHours = (attendees * duration) / 60
-  const estimatedCost = collectiveHours * 100
 
   return (
     <WizardLayout
       step={2}
-      title="Set meeting scope"
-      subtitle="Define why the meeting exists and how much team time it will consume."
+      title="Meeting Details"
+      subtitle="Set participant count, duration, and primary objective."
     >
-      <form onSubmit={handleSubmit(onContinue)} className="space-y-8">
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-            Primary objective
-          </legend>
-          <div className="grid gap-3 md:grid-cols-2">
+      <form onSubmit={handleSubmit(onContinue)} noValidate>
+        <div className="field-wrap">
+          <label htmlFor="attendees" className="field-label">
+            Number of Participants <span className="field-required">*</span>
+          </label>
+          <div className="range-field">
+            <div className="range-meta">
+              <span>1 to 50 participants</span>
+              <strong className="range-value">{attendees} people</strong>
+            </div>
+            <input
+              id="attendees"
+              type="range"
+              min={1}
+              max={50}
+              step={1}
+              className="range-track"
+              aria-label="Number of participants"
+              {...register('attendees', {
+                valueAsNumber: true,
+                min: 1,
+                max: 50,
+              })}
+            />
+          </div>
+        </div>
+
+        <div className="field-wrap">
+          <p className="field-label">
+            Meeting Duration <span className="field-required">*</span>
+          </p>
+          <div className="duration-grid" role="radiogroup" aria-label="Meeting duration">
+            {DURATION_OPTIONS.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                role="radio"
+                aria-checked={duration === minutes}
+                className={`duration-pill ${duration === minutes ? 'duration-pill-selected' : ''}`}
+                onClick={() =>
+                  setValue('duration', minutes, {
+                    shouldDirty: true,
+                    shouldTouch: true,
+                    shouldValidate: true,
+                  })
+                }
+              >
+                {minutes === 60 ? '1 hour' : minutes === 120 ? '2 hours' : `${minutes} min`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field-wrap">
+          <p className="field-label">
+            Primary Meeting Goal <span className="field-required">*</span>
+          </p>
+          <div className="selection-grid">
             {GOAL_OPTIONS.map((option, index) => (
               <SelectorCard
                 key={option.value}
@@ -102,98 +174,31 @@ export function Step2Page() {
               />
             ))}
           </div>
-          {errors.goal ? <p className="text-sm font-medium text-rose-600">{errors.goal.message}</p> : null}
-        </fieldset>
-
-        <div className="grid gap-6 md:grid-cols-[1fr,240px]">
-          <div className="space-y-6">
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-                Attendee count
-              </legend>
-              <div className="card-surface p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="inline-flex items-center gap-2 text-sm text-slate-600">
-                    <Users className="h-4 w-4" />
-                    People involved
-                  </p>
-                  <p className="text-2xl font-bold tabular-nums text-slate-900">{attendees}</p>
-                </div>
-                <input
-                  type="range"
-                  min={1}
-                  max={15}
-                  step={1}
-                  className="range-slider w-full"
-                  aria-label="Attendee count"
-                  {...register('attendees', {
-                    valueAsNumber: true,
-                    min: 1,
-                    max: 15,
-                  })}
-                />
-                <div className="mt-2 flex justify-between text-xs text-slate-500">
-                  <span>1</span>
-                  <span>8</span>
-                  <span>15</span>
-                </div>
-              </div>
-            </fieldset>
-
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-                Planned duration
-              </legend>
-              <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
-                {DURATION_OPTIONS.map((minutes) => (
-                  <button
-                    key={minutes}
-                    type="button"
-                    className={[
-                      'pill-option text-center',
-                      duration === minutes && 'pill-option-active',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    onClick={() =>
-                      setValue('duration', minutes, {
-                        shouldDirty: true,
-                        shouldTouch: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  >
-                    {minutes}m
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-
-          <aside className="metric-box space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-              Live time cost
-            </p>
-            <div>
-              <p className="text-xs text-slate-500">Collective time</p>
-              <p className="text-2xl font-bold tabular-nums text-slate-900">
-                {collectiveHours.toFixed(1)}h
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">Estimated cost</p>
-              <p className="text-xl font-semibold tabular-nums text-slate-900">
-                ${estimatedCost.toFixed(0)}
-              </p>
-            </div>
-            <p className="text-xs text-slate-500">Assumes blended labor rate of $100/hour.</p>
-          </aside>
+          {errors.goal ? <p className="error-text">{errors.goal.message}</p> : null}
         </div>
 
-        <div className="flex items-center justify-between">
+        <aside className="summary-card" aria-label="Cost preview">
+          <p className="summary-title">Collective Time Cost</p>
+          <ul className="summary-list">
+            <li>
+              <strong>Meeting Duration:</strong> {duration} minutes
+            </li>
+            <li>
+              <strong>Participants:</strong> {attendees} people
+            </li>
+            <li>
+              <strong>Collective Hours:</strong> {collectiveHours.toFixed(1)} hours
+            </li>
+            <li>
+              <strong>Estimated Cost:</strong> ${(collectiveHours * 100).toFixed(0)}
+            </li>
+          </ul>
+        </aside>
+
+        <div className="actions-row">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
             onClick={() => navigate('/step-1')}
           >
@@ -201,9 +206,10 @@ export function Step2Page() {
           </Button>
           <Button
             type="submit"
+            variant="primary"
             rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
           >
-            Continue
+            Next
           </Button>
         </div>
       </form>

@@ -1,148 +1,92 @@
-﻿import {
-  ArrowLeft,
-  ArrowRight,
-  FileText,
-  Mail,
-  MessageSquareMore,
-  Video,
-} from 'lucide-react'
+﻿import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useEffect } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
-import { Button, SelectorCard, ToggleSwitch } from '../components/FormControls'
-import { WizardLayout } from '../components/WizardLayout'
+import { Button, ToggleSwitch } from '../components/FormControls'
 import { saveLastRoute } from '../lib/storage'
+import { WizardLayout } from '../components/WizardLayout'
 import type { MeetingFormValues } from '../types'
-
-const ASYNC_OPTIONS = [
-  {
-    value: 'slack',
-    label: 'Slack thread',
-    description: 'Fast context sharing with threaded follow-up.',
-    icon: MessageSquareMore,
-  },
-  {
-    value: 'email',
-    label: 'Structured email',
-    description: 'Concise recap with clear owners and deadlines.',
-    icon: Mail,
-  },
-  {
-    value: 'video',
-    label: 'Async video',
-    description: 'Record a walkthrough and gather comments.',
-    icon: Video,
-  },
-  {
-    value: 'doc',
-    label: 'Shared document',
-    description: 'Capture context and decisions in one place.',
-    icon: FileText,
-  },
-] as const
 
 export function Step3Page() {
   const navigate = useNavigate()
   const { watch, setValue, handleSubmit } = useFormContext<MeetingFormValues>()
 
-  const asyncOption = watch('asyncOption')
-  const canWait = watch('canWait')
-  const docsShared = watch('docsShared')
+  const topic = watch('topic')
   const attendees = watch('attendees')
   const duration = watch('duration')
+  const goal = watch('goal')
+  const canWait = watch('canWait')
+  const docsShared = watch('docsShared')
 
   useEffect(() => {
     saveLastRoute('/step-3')
   }, [])
 
-  const onShowResults = () => {
+  const onAnalyze = () => {
     navigate('/results')
   }
 
   return (
     <WizardLayout
       step={3}
-      title="Check async readiness"
-      subtitle="Before scoring, define your fallback channel and delivery readiness."
+      title="Additional Context"
+      subtitle="Finalize urgency and preparation inputs before analysis."
     >
-      <form onSubmit={handleSubmit(onShowResults)} className="space-y-8">
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-            Preferred fallback channel
-          </legend>
-          <div className="grid gap-3 md:grid-cols-2">
-            {ASYNC_OPTIONS.map((option, index) => (
-              <SelectorCard
-                key={option.value}
-                icon={option.icon}
-                label={option.label}
-                description={option.description}
-                selected={asyncOption === option.value}
-                index={index}
-                onClick={() =>
-                  setValue('asyncOption', option.value, {
-                    shouldDirty: true,
-                    shouldTouch: true,
-                    shouldValidate: true,
-                  })
-                }
-              />
-            ))}
-          </div>
-        </fieldset>
+      <form onSubmit={handleSubmit(onAnalyze)} noValidate>
+        <div className="toggle-list">
+          <ToggleSwitch
+            label="Can this wait until later?"
+            checked={canWait}
+            onChange={(next) =>
+              setValue('canWait', next, {
+                shouldDirty: true,
+                shouldTouch: true,
+                shouldValidate: true,
+              })
+            }
+          />
 
-        <div className="grid gap-6 md:grid-cols-[1fr,240px]">
-          <div className="space-y-3">
-            <ToggleSwitch
-              label="Can this wait until later?"
-              checked={canWait}
-              onChange={(next) =>
-                setValue('canWait', next, {
-                  shouldDirty: true,
-                  shouldTouch: true,
-                  shouldValidate: true,
-                })
-              }
-            />
-            <ToggleSwitch
-              label="Will docs be shared beforehand?"
-              checked={docsShared}
-              onChange={(next) =>
-                setValue('docsShared', next, {
-                  shouldDirty: true,
-                  shouldTouch: true,
-                  shouldValidate: true,
-                })
-              }
-            />
-          </div>
-
-          <aside className="metric-box">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-              Quick recap
-            </p>
-            <ul className="mt-3 space-y-2 text-sm text-slate-700">
-              <li>
-                <span className="font-semibold text-slate-900">Attendees:</span> {attendees}
-              </li>
-              <li>
-                <span className="font-semibold text-slate-900">Duration:</span> {duration} minutes
-              </li>
-              <li>
-                <span className="font-semibold text-slate-900">Fallback:</span> {asyncOption}
-              </li>
-              <li>
-                <span className="font-semibold text-slate-900">Can wait:</span>{' '}
-                {canWait ? 'Yes' : 'No'}
-              </li>
-            </ul>
-          </aside>
+          <ToggleSwitch
+            label="Will docs be shared beforehand?"
+            checked={docsShared}
+            onChange={(next) =>
+              setValue('docsShared', next, {
+                shouldDirty: true,
+                shouldTouch: true,
+                shouldValidate: true,
+              })
+            }
+          />
         </div>
 
-        <div className="flex items-center justify-between">
+        <aside className="summary-card" aria-label="Review answers">
+          <p className="summary-title">Review</p>
+          <ul className="summary-list">
+            <li>
+              <strong>Topic:</strong> {topic || 'Not provided'}
+            </li>
+            <li>
+              <strong>Participants:</strong> {attendees}
+            </li>
+            <li>
+              <strong>Duration:</strong> {duration} minutes
+            </li>
+            <li>
+              <strong>Goal:</strong> {goal ? goal.replace('_', ' ') : 'Not selected'}
+            </li>
+            <li>
+              <strong>Can wait:</strong> {canWait ? 'Yes' : 'No'}
+            </li>
+            <li>
+              <strong>Docs shared:</strong> {docsShared ? 'Yes' : 'No'}
+            </li>
+          </ul>
+        </aside>
+
+        <div className="actions-row">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
             onClick={() => navigate('/step-2')}
           >
@@ -150,7 +94,7 @@ export function Step3Page() {
           </Button>
           <Button
             type="submit"
-            pulse
+            variant="primary"
             rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
           >
             Show My Score

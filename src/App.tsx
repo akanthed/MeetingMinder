@@ -65,6 +65,9 @@ function App() {
 
   return (
     <FormProvider {...methods}>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>

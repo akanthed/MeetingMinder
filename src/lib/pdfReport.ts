@@ -535,6 +535,8 @@ function getAssessmentFactorRows(values: MeetingFormValues): FactorRow[] {
     make_decision: 25,
     brainstorm: 20,
     solve_problem: 20,
+    build_alignment: 0,
+    other: 0,
   }
   const docsImpact = values.docsShared ? 10 : -20
   const authorityPresent = values.goal === 'make_decision'
@@ -847,6 +849,12 @@ function formatGoal(goal: MeetingGoal): string {
   }
   if (goal === 'solve_problem') {
     return 'Solve problem'
+  }
+  if (goal === 'build_alignment') {
+    return 'Build alignment'
+  }
+  if (goal === 'other') {
+    return 'Other'
   }
   return 'Not specified'
 }

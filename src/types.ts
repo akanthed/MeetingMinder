@@ -1,9 +1,11 @@
-export type MeetingGoal =
+﻿export type MeetingGoal =
   | ''
   | 'share_update'
   | 'make_decision'
   | 'brainstorm'
   | 'solve_problem'
+  | 'build_alignment'
+  | 'other'
 
 export type AsyncOption = 'slack' | 'email' | 'video' | 'doc'
 
