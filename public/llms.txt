@@ -1,0 +1,18 @@
+# MeetingMinder
+
+MeetingMinder is a web app that helps teams decide whether a meeting should happen or be replaced by async communication.
+
+## Key Capabilities
+- Scores meeting quality and necessity from user inputs.
+- Suggests async-first alternatives where possible.
+- Highlights likely time and coordination impact.
+- Provides a reusable communication template based on the recommendation.
+
+## Primary Routes
+- `/`: Start a new meeting assessment.
+- `/step-2`: Define meeting scope and effort.
+- `/step-3`: Evaluate readiness and constraints.
+- `/results`: View final recommendation and rationale.
+
+## Audience
+Team leads, product managers, founders, and operators who want faster decision-making with fewer unnecessary meetings.

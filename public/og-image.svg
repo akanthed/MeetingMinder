@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="MeetingMinder social preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="chip" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)" />
+
+  <circle cx="1080" cy="96" r="180" fill="#ffffff" fill-opacity="0.09" />
+  <circle cx="1060" cy="565" r="240" fill="#ffffff" fill-opacity="0.06" />
+  <circle cx="120" cy="80" r="120" fill="#ffffff" fill-opacity="0.05" />
+
+  <rect x="80" y="84" width="250" height="48" rx="24" fill="url(#chip)" />
+  <text x="205" y="115" fill="#082f49" font-size="26" font-weight="700" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
+    MeetingMinder
+  </text>
+
+  <text x="80" y="240" fill="#ffffff" font-size="74" font-weight="800" font-family="Segoe UI, Arial, sans-serif">
+    Should This Be a Meeting?
+  </text>
+  <text x="80" y="312" fill="#dbeafe" font-size="36" font-weight="500" font-family="Segoe UI, Arial, sans-serif">
+    Score clarity, scope, and async readiness in minutes.
+  </text>
+
+  <g transform="translate(80,382)">
+    <rect x="0" y="0" width="360" height="168" rx="20" fill="#ffffff" fill-opacity="0.12" />
+    <text x="26" y="48" fill="#bfdbfe" font-size="24" font-family="Segoe UI, Arial, sans-serif">Brief Quality</text>
+    <text x="26" y="110" fill="#ffffff" font-size="58" font-weight="800" font-family="Segoe UI, Arial, sans-serif">85/100</text>
+  </g>
+
+  <g transform="translate(470,382)">
+    <rect x="0" y="0" width="300" height="168" rx="20" fill="#ffffff" fill-opacity="0.12" />
+    <text x="24" y="48" fill="#bfdbfe" font-size="24" font-family="Segoe UI, Arial, sans-serif">Flow</text>
+    <text x="24" y="94" fill="#ffffff" font-size="34" font-weight="700" font-family="Segoe UI, Arial, sans-serif">3 Step Check</text>
+    <text x="24" y="130" fill="#e0f2fe" font-size="22" font-family="Segoe UI, Arial, sans-serif">Brief  Scope  Readiness</text>
+  </g>
+
+  <g transform="translate(800,382)">
+    <rect x="0" y="0" width="320" height="168" rx="20" fill="#ffffff" fill-opacity="0.12" />
+    <text x="24" y="48" fill="#bfdbfe" font-size="24" font-family="Segoe UI, Arial, sans-serif">Outcome</text>
+    <text x="24" y="96" fill="#ffffff" font-size="32" font-weight="700" font-family="Segoe UI, Arial, sans-serif">Meet or Go Async</text>
+    <text x="24" y="132" fill="#e0f2fe" font-size="22" font-family="Segoe UI, Arial, sans-serif">Fast. Explainable. Shareable.</text>
+  </g>
+</svg>

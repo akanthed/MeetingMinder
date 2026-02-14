@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, CollapsibleSection } from '../components/FormControls'
+import { trackEvent } from '../lib/analytics'
 import { createMeetingAnalysis } from '../lib/scoring'
 import {
   clearDraftValues,
@@ -229,6 +230,7 @@ export function ResultsPage() {
   }, [analysis])
 
   const handleAnalyzeAnother = () => {
+    trackEvent('analyze_another_clicked')
     clearDraftValues()
     reset(DEFAULT_FORM_VALUES)
     saveLastRoute('/')
@@ -239,9 +241,12 @@ export function ResultsPage() {
     if (!templateText) return
 
     try {
-      await navigator.clipboard.writeText(templateText)
+      const templateWithAttribution = `${templateText}\n\nGenerated with MeetingMinder: ${window.location.origin}`
+      await navigator.clipboard.writeText(templateWithAttribution)
+      trackEvent('template_copied', { has_attribution: true })
       setCopyState('copied')
     } catch {
+      trackEvent('template_copy_failed')
       setCopyState('error')
     }
 
@@ -253,27 +258,47 @@ export function ResultsPage() {
 
     const existingPayload = searchParams.get('data')
     const payload = existingPayload ?? encodeAnalysisPayload(analysis)
-    const url = `${window.location.origin}/results?id=${analysis.id}&data=${payload}`
+    const shareUrl = new URL('/results', window.location.origin)
+    shareUrl.searchParams.set('id', analysis.id)
+    shareUrl.searchParams.set('data', payload)
+    shareUrl.searchParams.set('utm_source', 'result_share')
+    shareUrl.searchParams.set('utm_medium', 'link')
+    shareUrl.searchParams.set('utm_campaign', 'organic_referral')
+    const url = shareUrl.toString()
 
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({
-          title: 'Meeting Analysis Result',
-          text: `Meeting score: ${formatScore(analysis.score)}/100`,
+          title: 'MeetingMinder Result',
+          text: `Meeting score: ${formatScore(analysis.score)}/100. Try MeetingMinder.`,
           url,
         })
+        trackEvent('result_shared_native')
         setShareState('shared')
       } else {
         await navigator.clipboard.writeText(url)
+        trackEvent('result_link_copied')
         setShareState('copied')
       }
     } catch {
       await navigator.clipboard.writeText(url)
+      trackEvent('result_link_copied_fallback')
       setShareState('copied')
     }
 
     window.setTimeout(() => setShareState('idle'), 1500)
   }
+
+  useEffect(() => {
+    if (!analysis || !verdict) {
+      return
+    }
+
+    trackEvent('result_viewed', {
+      score: Number(analysis.score.toFixed(1)),
+      verdict: verdict.title,
+    })
+  }, [analysis, verdict])
 
   if (loading) return <ResultsSkeleton />
 
